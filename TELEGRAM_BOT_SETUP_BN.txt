@@ -1,0 +1,147 @@
+TANBIR YT - TELEGRAM BOT SETUP
+==============================
+(Website removed. Everything works inside Telegram. The TCP bot files are untouched.)
+
+1) Install:  pip install -r requirements.txt     (needs python-telegram-bot 22.7 or newer)
+2) Token:    telegram_bot.py line 44 (or the BOT_TOKEN environment variable)
+3) Run:      python telegram_bot.py      (Railway: Procfile already has "worker: python telegram_bot.py")
+
+IMPORTANT
+* Keep the folder "media" (media/online.mp4). It is sent with the BOT ONLINE message.
+  Replace that file with another mp4 any time (same name).
+* The bot must be an ADMIN in every force-join channel, otherwise Telegram does not let it read members.
+  Problems are shown in Admin Panel > STATS.
+
+ADMIN PANEL (reply keyboard)
+* Press ADMIN PANEL in the menu: every admin option is a keyboard button (WELCOME EDIT, CHANNELS, BAN USER, ...).
+* TURN BOT OFF / TURN BOT ON: when OFF, normal users cannot use any feature (admins still can).
+  Running game bots stay online. BACK returns to the main menu.
+
+WELCOME MESSAGE + VIDEO (admin keyboard)
+* WELCOME EDIT: send your text. Placeholders (any of these spellings work):
+  {first} {last} {name} {id} {user_id} {username} {mention} {chatname} {botname} {owner}
+  "@{username}" and "@{owner}" also work (no double @@).
+* VIDEO SETTINGS (old name WELCOME VIDEO): two videos can be changed here
+  1) the WELCOME message video  2) the BOT ONLINE (BOT ACTIVATED) card video.
+  For each: SET NEW (send a video or GIF), REMOVE, or DEFAULT (media/online.mp4).
+
+ONLINE NOTICE
+* When the bot starts (or you press TURN BOT ON) every user gets "BOT IS NOW ONLINE".
+  No offline notice is sent.
+
+GUILD JOIN (menu, for everyone)
+  Region -> guest account UID -> password -> Guild ID -> join request. A designed success message, or a friendly reason
+  if it fails (already in a guild, guild full, wrong Guild ID, cooldown, region problem ...).
+
+ADD FRIEND now asks the REGION first (so every server works, not only BD), then UID, password, target UID.
+
+FAILED STARTS (admin keyboard)
+* A bot that fails to start is NOT sent to the admin as a message any more. Open FAILED STARTS to see the list
+  (user, game UID, region, how long ago, reason). CLEAR LIST empties it. LAST ERROR still shows the raw log.
+
+EMOJI FILE + BACKUP / RESTORE (important for Railway)
+* Your premium emoji choices are saved in their own file: emoji_settings.json (next to telegram_bot.py).
+* Railway wipes the disk on every deploy unless you attach a VOLUME. Do this once:
+    Railway > your service > Volumes > add a volume mounted at /data, then Variables: DATA_DIR=/data
+  Then tg_data.json, emoji_settings.json and everything else survive redeploys.
+* BACKUP (admin keyboard) sends emoji_settings.json and tg_data.json to your Telegram chat. Download them and keep
+  them next to telegram_bot.py on any new server - the emojis show up again automatically, nothing else to do.
+* RESTORE: press it and send one of those files back; emojis / users / channels / welcome message are restored.
+
+LOCAL WEB PANEL (admin keyboard: LOCAL PANEL / PANEL PASSWORD)
+* LOCAL PANEL turns a small website ON or OFF. Open the address the bot shows (default http://127.0.0.1:8765)
+  in a browser ON THE SAME computer/server, log in with the panel password.
+* It lists EVERY user who entered the bot: ID, name, @username, language, premium, region, first/last seen,
+  verified, banned, muted, admin, and their bots. Search box + CSV / JSON download. No game passwords are stored there.
+* PANEL PASSWORD changes the password from inside Telegram (your message is deleted).
+* On a VPS: from your own PC run  ssh -L 8765:127.0.0.1:8765 user@server  and open http://127.0.0.1:8765 .
+  (Set PANEL_HOST=0.0.0.0 only if you really want it reachable from the internet; keep a strong password.)
+  PANEL_PORT changes the port. PANEL_PASSWORD (env) overrides the saved password.
+* Railway / hosts without a browser on the same machine cannot open a localhost address.
+* 5 wrong passwords = 10 minutes lockout for that IP.
+
+DATA FILE
+* All user data lives in tg_data.json (next to telegram_bot.py, or in DATA_DIR). Keep that file when you update
+  the bot files - never overwrite it with an empty one. Copy it to a new server to keep every user.
+
+CHANNEL CHECK
+* Membership is checked again on (almost) every command / button. If a verified user leaves a channel,
+  the next command shows "ACCESS PAUSED" and the JOIN buttons again.
+* Pressing VERIFY without joining everything shows a "VERIFICATION FAILED" message.
+
+MUTED USERS (admin keyboard)
+* Lists everyone who is muted right now with the time left. UNMUTE (one user) or UNMUTE ALL.
+  The user gets the "mute lifted" message and their bots start again.
+
+USERS AND LIMITS
+* Any number of users can use the bot. Every normal user can run ONE bot; admins can run unlimited bots.
+  (Optional: set MAX_TOTAL_BOTS=50 to cap the total on a small server. Default 0 = no limit.)
+* Spam mute / ban: the user's running bots are switched OFF (login details are kept). When the mute ends
+  or you press UNBAN, those bots start again automatically. Bots you switch OFF by hand stay OFF.
+* Admins are never muted.
+
+LOGIN CHECK
+* The game bot retries a failed login by itself, so the bot is reported "could not start" only after
+  3 failed logins in a row (or if it crashes). Slow logins get up to 2-3 minutes.
+* Set START_CHECK=off to skip the check completely (old behaviour: bot is assumed started after 9 seconds).
+* When a USER's bot fails, the main admin gets a message with the reason. Admin Keyboard > LAST ERROR shows the log.
+
+BOT USERS (admin keyboard) / STATS > BOT USERS
+* Shows every user who started a bot (@username, game UID, region, uptime).
+* OFF  = stops that user's bot but keeps the saved login, so you can press ON later.
+* ON   = starts it again. DELETE = stops it and wipes the saved password.
+* A user whose bot is OFF sees "YOUR BOT IS OFF" and is told to contact the admin.
+
+BROADCAST (admin keyboard)
+* Press BROADCAST, then send ANY message: text, link, photo, video, voice, audio, file, sticker.
+* The bot asks for confirmation (SEND NOW), then copies the message exactly to all users
+  (banned users are skipped) and reports Delivered / Blocked / Failed at the end.
+
+AUTO RESTART
+* Every 2 hours all bots restart themselves and clear temporary data; they come back online by themselves.
+* If a bot crashes, it is restarted automatically (up to 5 tries) before the bot owner is told.
+
+CHANNELS (force-join list)
+* ADD PUBLIC CHANNEL  : send https://t.me/name or @name
+* ADD PRIVATE CHANNEL : step 1 send the invite link (https://t.me/+xxxx), step 2 send the channel ID (-100...)
+* Press REMOVE next to a channel to delete it. Changes apply to everyone immediately.
+
+ANTI-SPAM (admins are exempt)
+* More than 20 messages/clicks in 60 seconds  -> warning at 15, then 30 minute mute.
+* Same message/command/button 5 times within 15 seconds -> warning at 3, then 1 hour mute.
+* Mutes end automatically (user gets an "unmuted" message). Admin Panel > UNBAN also removes a mute.
+* Limits are constants at the top of telegram_bot.py (FLOOD_LIMIT, FLOOD_MUTE, REPEAT_LIMIT, REPEAT_MUTE ...).
+
+IF "BOT COULD NOT START" APPEARS
+* Admins see an extra line "Admin info: ..." with the real reason (normal users only see the friendly message).
+* Admin keyboard > LAST ERROR shows the last failed start log (passwords are masked).
+* Most common causes: a Python library is missing (run: pip install -r requirements.txt),
+  wrong UID / password / region, or the game server refused the login.
+
+TCP BOT flow
+  Region -> ENTER UID -> GUEST ACCOUNT PASSWORD -> ADMIN UID -> login.
+  If login works: BOT ONLINE video + details + STOP button. If not: a friendly "could not start" message.
+
+BUTTON COLORS
+* Buttons are coloured like in modern Telegram bots: green (success), blue (primary), red (danger).
+* Change a colour in telegram_bot.py: the table BUTTON_STYLE (use "success", "primary" or "danger"; delete a line for the default look).
+* Works on Telegram apps updated after February 2026; older apps simply show plain buttons.
+* The bottom menu keeps its old look until it is sent again (send /start, or press ADMIN PANEL then BACK).
+
+EMOJI SETTINGS (premium emoji, incl. button icons)
+  Admin Panel > EMOJI SETTINGS: copy the list, replace the emojis with premium ones, send it back.
+  Lines starting with b_ are button icons. Needs Telegram Premium on the bot owner's account.
+
+OTHER
+* Welcome message: Admin Panel > WELCOME EDIT. Placeholders: {name} {user_id} {username} {bot_name} {owner}
+* All bots auto-restart every 2 hours and temporary data is cleared; bots stay online.
+* Normal users: 1 bot. Admins: unlimited. STOP deletes the saved password.
+* The bot never sends anything in groups or channels, only in private chats.
+* Every bot message has a premium border line above and below it.
+
+OB56 UPDATE
+===========
+* login_engine.py  : OB56 লগইন ইঞ্জিন (নতুন AES কী, নতুন MajorLogin পেলোড, ক্ল্যান ডেটা সহ)
+* main.py          : OB56 অনলাইন/চ্যাট অথ প্যাকেট (73xx / 92xx), কীপ-অ্যালাইভ, ReleaseVersion OB56
+* /b <1-13>        : প্রথম বান্ডেল
+* /b <1-13> 2      : একই কোডের দ্বিতীয় বান্ডেল
